@@ -22,6 +22,7 @@ export interface TradeAuditLog {
   tradeId: string;
   action: AuditAction;
   changes: Record<string, unknown> | null;
+  performedBy?: string | null;
   performedAt: string;
 }
 

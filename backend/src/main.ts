@@ -1,5 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
+import fastifyCookie from '@fastify/cookie';
+import helmet from '@fastify/helmet';
 import { randomUUID } from 'node:crypto';
 import { AppModule } from './app.module';
 import { env } from './core/config/env.schema';
@@ -11,6 +13,9 @@ async function bootstrap(): Promise<void> {
     new FastifyAdapter({ logger: false }),
     { bufferLogs: true },
   );
+
+  await app.register(fastifyCookie);
+  await app.register(helmet, { global: true });
 
   app.enableCors({
     origin: env.CORS_ORIGIN,

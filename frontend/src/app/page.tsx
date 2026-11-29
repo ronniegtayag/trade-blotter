@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Radio, Terminal } from 'lucide-react';
 import { clientEnv } from '@/core/config/env';
+import { useAuthStore } from '@/features/auth/store/use-auth-store';
 import { useBlotterStore } from '@/features/blotter/store/use-blotter-store';
 import { BlotterStreamEvent, Trade } from '@/features/blotter/types/trade.types';
 import { PositionSummary } from '@/features/blotter/components/PositionSummary';
@@ -13,6 +14,7 @@ import { CancelTradeDialog } from '@/features/blotter/components/CancelTradeDial
 import { AuditTrailDrawer } from '@/features/blotter/components/AuditTrailDrawer';
 
 export default function TradeBlotterPage() {
+  const { user, fetchMe, logout } = useAuthStore();
   const {
     trades,
     loading,
@@ -23,6 +25,8 @@ export default function TradeBlotterPage() {
     applyStreamEvent,
     setConnected,
   } = useBlotterStore();
+
+  const canMutate = user?.role === 'TRADER' || user?.role === 'ADMIN';
 
   const [search, setSearch] = useState('');
   const [selectedSymbol, setSelectedSymbol] = useState('');
@@ -39,9 +43,16 @@ export default function TradeBlotterPage() {
   const [auditTarget, setAuditTarget] = useState<Trade | null>(null);
 
   useEffect(() => {
+    void fetchMe();
+  }, [fetchMe]);
+
+  useEffect(() => {
+    if (!user) return;
+
     void fetchTrades();
 
-    const source = new EventSource(`${clientEnv.NEXT_PUBLIC_API_URL}/api/trades/stream`);
+    const streamBase = clientEnv.NEXT_PUBLIC_API_URL || '';
+    const source = new EventSource(`${streamBase}/api/trades/stream`, { withCredentials: true });
     source.onopen = () => setConnected(true);
     source.onerror = () => setConnected(false);
     source.addEventListener('trade-update', (msg) => {
@@ -57,7 +68,7 @@ export default function TradeBlotterPage() {
       source.close();
       setConnected(false);
     };
-  }, [fetchTrades, applyStreamEvent, setConnected]);
+  }, [user, fetchTrades, applyStreamEvent, setConnected]);
 
   const books = useMemo(
     () => Array.from(new Set(trades.map((t) => t.book))).sort(),
@@ -104,6 +115,19 @@ export default function TradeBlotterPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            {user && (
+              <div className="hidden text-right sm:block">
+                <p className="font-mono text-xs font-semibold text-slate-200">{user.traderCode}</p>
+                <p className="text-[10px] uppercase tracking-wide text-slate-500">{user.role}</p>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => void logout().then(() => { window.location.href = '/login'; })}
+              className="rounded-md border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            >
+              Sign out
+            </button>
             <div
               className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs font-semibold ${
                 connected
@@ -144,6 +168,7 @@ export default function TradeBlotterPage() {
           filteredCount={filteredTrades.length}
           totalCount={trades.length}
           loading={loading}
+          canMutate={canMutate}
           onRefresh={() => void fetchTrades()}
           onOpenCreate={() => setFormModalState({ open: true, mode: 'create', trade: null })}
           onResetFilters={() => {
@@ -158,6 +183,7 @@ export default function TradeBlotterPage() {
         <TradeBlotterGrid
           trades={filteredTrades}
           highlightedTradeIds={highlightedTradeIds}
+          canMutate={canMutate}
           onAmend={(trade) => setFormModalState({ open: true, mode: 'amend', trade })}
           onCancel={(trade) => setCancelTarget(trade)}
           onViewAudit={(trade) => setAuditTarget(trade)}

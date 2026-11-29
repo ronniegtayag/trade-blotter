@@ -16,6 +16,7 @@ import { formatCurrency } from '../utils/position-math';
 interface TradeBlotterGridProps {
   trades: Trade[];
   highlightedTradeIds: Record<string, number>;
+  canMutate: boolean;
   onAmend: (trade: Trade) => void;
   onCancel: (trade: Trade) => void;
   onViewAudit: (trade: Trade) => void;
@@ -24,6 +25,7 @@ interface TradeBlotterGridProps {
 export function TradeBlotterGrid({
   trades,
   highlightedTradeIds,
+  canMutate,
   onAmend,
   onCancel,
   onViewAudit,
@@ -169,13 +171,14 @@ export function TradeBlotterGrid({
         cell: ({ row }) => {
           const trade = row.original;
           const isCancelled = trade.status === 'CANCELLED';
+          const actionsDisabled = !canMutate || isCancelled;
 
           return (
             <div className="flex items-center justify-end gap-1.5">
               <button
                 type="button"
                 onClick={() => onAmend(trade)}
-                disabled={isCancelled}
+                disabled={actionsDisabled}
                 title={isCancelled ? 'Cancelled trades cannot be amended' : 'Amend trade'}
                 className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-medium text-slate-200 hover:border-sky-500/60 hover:text-sky-300 disabled:cursor-not-allowed disabled:opacity-35"
               >
@@ -186,7 +189,7 @@ export function TradeBlotterGrid({
               <button
                 type="button"
                 onClick={() => onCancel(trade)}
-                disabled={isCancelled}
+                disabled={actionsDisabled}
                 title={isCancelled ? 'Trade already cancelled' : 'Cancel trade'}
                 className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-medium text-rose-300 hover:border-rose-500/60 hover:bg-rose-950/40 disabled:cursor-not-allowed disabled:opacity-35"
               >
@@ -207,7 +210,7 @@ export function TradeBlotterGrid({
         },
       },
     ],
-    [onAmend, onCancel, onViewAudit],
+    [canMutate, onAmend, onCancel, onViewAudit],
   );
 
   const table = useReactTable({

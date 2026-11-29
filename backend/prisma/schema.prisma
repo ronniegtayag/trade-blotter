@@ -23,6 +23,12 @@ enum AuditAction {
   CANCELLED
 }
 
+enum DeskRole {
+  TRADER
+  RISK_COMPLIANCE
+  ADMIN
+}
+
 model Trade {
   id             String      @id @default(uuid())
   tradeId        String      @unique @map("trade_id")
@@ -51,9 +57,24 @@ model TradeAuditLog {
   tradeId     String      @map("trade_id")
   action      AuditAction
   changes     Json?
+  performedBy String?     @map("performed_by") @db.VarChar(64)
   performedAt DateTime    @default(now()) @map("performed_at")
   trade       Trade       @relation(fields: [tradeId], references: [tradeId], onDelete: Cascade)
 
   @@index([tradeId])
   @@map("trade_audit_logs")
+}
+
+model DeskUser {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  traderCode   String   @unique @map("trader_code") @db.VarChar(64)
+  passwordHash String   @map("password_hash")
+  role         DeskRole @default(TRADER)
+  allowedBooks String[] @default([]) @map("allowed_books")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("desk_users")
 }

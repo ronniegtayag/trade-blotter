@@ -9,6 +9,7 @@ interface AuditJobPayload {
   tradeId: string;
   action: AuditAction;
   changes: Record<string, unknown> | null;
+  performedBy?: string;
   correlationId?: string;
 }
 
@@ -19,13 +20,14 @@ export class AuditProcessor extends WorkerHost {
   }
 
   async process(job: Job<AuditJobPayload>): Promise<void> {
-    const { tradeId, action, changes, correlationId } = job.data;
+    const { tradeId, action, changes, performedBy, correlationId } = job.data;
     const log = withCorrelation(correlationId);
 
     await this.prisma.tradeAuditLog.create({
       data: {
         tradeId,
         action,
+        performedBy,
         changes: changes ? JSON.parse(JSON.stringify(changes)) : undefined,
       },
     });

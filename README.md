@@ -68,13 +68,15 @@ npm install
 
 # Generate Prisma client and push schema to PostgreSQL
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
+# or for local dev without migration history: npx prisma db push
 
 # Set required environment variables (or load from root .env)
 export PORT=4000
 export DATABASE_URL="postgresql://blotter_user:blotter_pass@localhost:5432/trade_blotter?schema=public"
 export REDIS_URL="redis://localhost:6379"
 export CORS_ORIGIN="http://localhost:3000"
+export JWT_SECRET="dev-only-change-me-32chars!!"
 
 # Start NestJS in watch mode
 npm run start:dev
@@ -94,7 +96,17 @@ export NEXT_PUBLIC_API_URL="http://localhost:4000"
 # Start Next.js development server
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000) in your browser. The UI proxies API calls through `/api/*` so JWT session cookies are issued on the same origin as the Next.js app.
+
+### Desk authentication (development seeds)
+
+After the first backend boot with an empty `desk_users` table, these accounts are created (password **`DeskPass123!`** for all):
+
+| Email | Role | Trader code |
+| --- | --- | --- |
+| `trader@desk.local` | TRADER | `JSMITH` |
+| `risk@desk.local` | RISK_COMPLIANCE (read-only) | `RCOMPLIANCE` |
+| `admin@desk.local` | ADMIN | `ADMIN` |
 
 ---
 
@@ -104,10 +116,12 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ```bash
 cd backend
 npm test
+npm run test:integration   # requires Docker (Testcontainers)
 ```
 
 ### Frontend Tests (Vitest)
 ```bash
 cd frontend
 npm test
+npm run test:e2e   # Playwright; start backend + DB first (or full docker-compose)
 ```

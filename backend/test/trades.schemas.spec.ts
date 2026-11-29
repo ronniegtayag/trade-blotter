@@ -7,17 +7,15 @@ describe('createTradeSchema', () => {
     side: 'BUY' as const,
     quantity: 100,
     price: 187.25,
-    trader: 'jsmith',
     book: 'EQUITIES_UK',
     counterparty: 'Goldman Sachs',
   };
 
-  it('accepts valid input and normalizes symbol and trader', () => {
+  it('accepts valid input and normalizes symbol', () => {
     const parsed = createTradeSchema.safeParse(valid);
     expect(parsed.success).toBe(true);
     if (parsed.success) {
       expect(parsed.data.symbol).toBe('AAPL');
-      expect(parsed.data.trader).toBe('JSMITH');
     }
   });
 
@@ -30,8 +28,8 @@ describe('createTradeSchema', () => {
     expect(createTradeSchema.safeParse({ ...valid, price: 0 }).success).toBe(false);
   });
 
-  it('rejects blank trader', () => {
-    expect(createTradeSchema.safeParse({ ...valid, trader: '   ' }).success).toBe(false);
+  it('rejects blank book', () => {
+    expect(createTradeSchema.safeParse({ ...valid, book: '   ' }).success).toBe(false);
   });
 });
 

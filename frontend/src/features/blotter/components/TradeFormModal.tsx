@@ -49,7 +49,6 @@ export function TradeFormModal({ open, mode, trade, onClose }: TradeFormModalPro
       side: 'BUY',
       quantity: 500,
       price: 227.5,
-      trader: 'JSMITH',
       book: 'EQUITIES_US',
       counterparty: 'Goldman Sachs',
     },
@@ -63,7 +62,6 @@ export function TradeFormModal({ open, mode, trade, onClose }: TradeFormModalPro
         side: trade.side,
         quantity: trade.quantity,
         price: trade.price,
-        trader: trade.trader,
         book: trade.book,
         counterparty: trade.counterparty,
       });
@@ -73,7 +71,6 @@ export function TradeFormModal({ open, mode, trade, onClose }: TradeFormModalPro
         side: 'BUY',
         quantity: 500,
         price: 227.5,
-        trader: 'JSMITH',
         book: 'EQUITIES_US',
         counterparty: 'Goldman Sachs',
       });
@@ -189,33 +186,18 @@ export function TradeFormModal({ open, mode, trade, onClose }: TradeFormModalPro
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-xs font-medium text-slate-300">Trader ID</label>
-              <input
-                type="text"
-                disabled={isAmend}
-                {...register('trader')}
-                className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm uppercase text-slate-100 disabled:opacity-50"
-              />
-              {errors.trader && (
-                <p className="mt-1 text-xs text-rose-400">{errors.trader.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-300">Trading Book</label>
-              <select
-                {...register('book')}
-                className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
-              >
-                {DEFAULT_BOOKS.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-300">Trading Book</label>
+            <select
+              {...register('book')}
+              className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
+            >
+              {DEFAULT_BOOKS.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>

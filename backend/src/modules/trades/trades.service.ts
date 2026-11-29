@@ -16,7 +16,9 @@ import {
   CreateTradeInput,
   createTradeSchema,
 } from './trades.schemas';
-import { assertCanAmendTrade, assertCanCancelTrade } from './trades.rules';
+import { RequestUser } from '../../core/auth/auth.types';
+import { assertRoleCanMutate, validateBookAccess } from './trades.access';
+import { assertCanAmendTrade } from './trades.rules';
 import { BlotterStreamEvent, Trade } from './trades.types';
 import { BLOTTER_PUBSUB_CHANNEL, TRADE_AUDIT_QUEUE } from './trades.constants';
 
@@ -68,13 +70,20 @@ export class TradesService {
     return rows.map((r: PrismaTrade) => this.toDto(r));
   }
 
-  async createTrade(rawInput: unknown, correlationId?: string): Promise<Trade> {
+  async createTrade(
+    rawInput: unknown,
+    user: RequestUser,
+    correlationId?: string,
+  ): Promise<Trade> {
     const log = withCorrelation(correlationId);
+    assertRoleCanMutate(user);
+
     const parsed = createTradeSchema.safeParse(rawInput);
     if (!parsed.success) {
       throw new BadRequestException(parsed.error.flatten());
     }
     const input: CreateTradeInput = parsed.data;
+    validateBookAccess(user, input.book);
 
     const totalCount = await this.prisma.trade.count();
     const nextTradeId = `TRD-${100001 + totalCount}`;
@@ -86,7 +95,7 @@ export class TradesService {
         side: input.side,
         quantity: input.quantity,
         price: input.price.toFixed(4),
-        trader: input.trader,
+        trader: user.traderCode,
         book: input.book,
         counterparty: input.counterparty,
         tradeTimestamp: new Date(),
@@ -99,6 +108,7 @@ export class TradesService {
       tradeId: dto.tradeId,
       action: 'CREATED',
       changes: { created: dto },
+      performedBy: user.traderCode,
       correlationId,
     });
     await this.publishEvent({
@@ -112,8 +122,15 @@ export class TradesService {
     return dto;
   }
 
-  async amendTrade(tradeId: string, rawInput: unknown, correlationId?: string): Promise<Trade> {
+  async amendTrade(
+    tradeId: string,
+    rawInput: unknown,
+    user: RequestUser,
+    correlationId?: string,
+  ): Promise<Trade> {
     const log = withCorrelation(correlationId);
+    assertRoleCanMutate(user);
+
     const parsed = amendTradeSchema.safeParse(rawInput);
     if (!parsed.success) {
       throw new BadRequestException(parsed.error.flatten());
@@ -130,6 +147,10 @@ export class TradesService {
     } catch {
       throw new ConflictException(`Cannot amend trade ${tradeId} because its status is CANCELLED`);
     }
+
+    const targetBook = input.book ?? existing.book;
+    validateBookAccess(user, targetBook);
+    validateBookAccess(user, existing.book);
 
     const updated = await this.prisma.trade.update({
       where: { tradeId },
@@ -149,6 +170,7 @@ export class TradesService {
         before: this.toDto(existing),
         after: dto,
       },
+      performedBy: user.traderCode,
       correlationId,
     });
     await this.publishEvent({
@@ -162,29 +184,37 @@ export class TradesService {
     return dto;
   }
 
-  async cancelTrade(tradeId: string, correlationId?: string): Promise<Trade> {
+  async cancelTrade(
+    tradeId: string,
+    user: RequestUser,
+    correlationId?: string,
+  ): Promise<Trade> {
     const log = withCorrelation(correlationId);
+    assertRoleCanMutate(user);
+
     const existing = await this.prisma.trade.findUnique({ where: { tradeId } });
     if (!existing) {
       throw new NotFoundException(`Trade ${tradeId} not found`);
     }
 
-    try {
-      assertCanCancelTrade(existing.status);
-    } catch {
+    validateBookAccess(user, existing.book);
+
+    const transition = await this.prisma.trade.updateMany({
+      where: { tradeId, status: TradeStatus.ACTIVE },
+      data: { status: TradeStatus.CANCELLED },
+    });
+    if (transition.count === 0) {
       throw new ConflictException(`Trade ${tradeId} is already CANCELLED`);
     }
 
-    const cancelled = await this.prisma.trade.update({
-      where: { tradeId },
-      data: { status: TradeStatus.CANCELLED },
-    });
+    const cancelled = await this.prisma.trade.findUniqueOrThrow({ where: { tradeId } });
 
     const dto = this.toDto(cancelled);
     await this.auditQueue.add('record-audit', {
       tradeId: dto.tradeId,
       action: 'CANCELLED',
       changes: { status: { old: 'ACTIVE', new: 'CANCELLED' } },
+      performedBy: user.traderCode,
       correlationId,
     });
     await this.publishEvent({

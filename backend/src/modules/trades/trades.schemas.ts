@@ -5,7 +5,6 @@ export const createTradeSchema = z.object({
   side: z.enum(['BUY', 'SELL']),
   quantity: z.number().int().positive('Quantity must be a positive integer'),
   price: z.number().positive('Price must be greater than zero'),
-  trader: z.string().trim().min(1, 'Trader is required').max(64).transform((s) => s.toUpperCase()),
   book: z.string().trim().min(1, 'Book is required').max(64),
   counterparty: z.string().trim().min(1, 'Counterparty is required').max(128),
 });

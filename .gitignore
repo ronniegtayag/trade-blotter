@@ -26,6 +26,7 @@ Thumbs.db
 
 # Test / coverage
 coverage/
+backend/.vitest-integration-env.json
 
 # Vitest/tsc emit beside backend test sources
 backend/vitest.config.js

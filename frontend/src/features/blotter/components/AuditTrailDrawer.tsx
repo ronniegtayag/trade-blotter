@@ -69,10 +69,15 @@ export function AuditTrailDrawer({ trade, onClose }: AuditTrailDrawerProps) {
                     >
                       {entry.action}
                     </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-500">
-                      <Clock className="h-3 w-3" />
-                      {new Date(entry.performedAt).toLocaleString()}
-                    </span>
+                    <div className="text-right">
+                      {entry.performedBy && (
+                        <p className="font-mono text-[10px] text-slate-400">{entry.performedBy}</p>
+                      )}
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-500">
+                        <Clock className="h-3 w-3" />
+                        {new Date(entry.performedAt).toLocaleString()}
+                      </span>
+                    </div>
                   </div>
                   {entry.changes && (
                     <pre className="mt-2 max-h-44 overflow-auto rounded bg-slate-900 p-2 font-mono text-[11px] text-slate-300">

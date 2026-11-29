@@ -15,6 +15,7 @@ interface BlotterToolbarProps {
   filteredCount: number;
   totalCount: number;
   loading: boolean;
+  canMutate: boolean;
   onRefresh: () => void;
   onOpenCreate: () => void;
   onResetFilters: () => void;
@@ -33,6 +34,7 @@ export function BlotterToolbar({
   filteredCount,
   totalCount,
   loading,
+  canMutate,
   onRefresh,
   onOpenCreate,
   onResetFilters,
@@ -120,14 +122,16 @@ export function BlotterToolbar({
           Refresh
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenCreate}
-          className="inline-flex items-center gap-1.5 rounded-md bg-sky-600 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-500"
-        >
-          <Plus className="h-4 w-4" />
-          Book Trade
-        </button>
+        {canMutate && (
+          <button
+            type="button"
+            onClick={onOpenCreate}
+            className="inline-flex items-center gap-1.5 rounded-md bg-sky-600 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-500"
+          >
+            <Plus className="h-4 w-4" />
+            Book Trade
+          </button>
+        )}
       </div>
     </div>
   );
