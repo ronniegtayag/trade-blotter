@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TradeSide {
+  BUY
+  SELL
+}
+
+enum TradeStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum AuditAction {
+  CREATED
+  AMENDED
+  CANCELLED
+}
+
+model Trade {
+  id             String      @id @default(uuid())
+  tradeId        String      @unique @map("trade_id")
+  symbol         String      @db.VarChar(16)
+  side           TradeSide
+  quantity       Int
+  price          Decimal     @db.Decimal(14, 4)
+  trader         String      @db.VarChar(64)
+  book           String      @db.VarChar(64)
+  counterparty   String      @db.VarChar(128)
+  tradeTimestamp DateTime    @map("trade_timestamp")
+  status         TradeStatus @default(ACTIVE)
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+  auditLogs      TradeAuditLog[]
+
+  @@index([symbol])
+  @@index([status])
+  @@index([trader])
+  @@index([tradeTimestamp])
+  @@map("trades")
+}
+
+model TradeAuditLog {
+  id          String      @id @default(uuid())
+  tradeId     String      @map("trade_id")
+  action      AuditAction
+  changes     Json?
+  performedAt DateTime    @default(now()) @map("performed_at")
+  trade       Trade       @relation(fields: [tradeId], references: [tradeId], onDelete: Cascade)
+
+  @@index([tradeId])
+  @@map("trade_audit_logs")
+}
