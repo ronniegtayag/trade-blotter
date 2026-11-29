@@ -15,6 +15,8 @@ async function bootstrap(): Promise<void> {
   app.enableCors({
     origin: env.CORS_ORIGIN,
     credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'x-correlation-id', 'x-request-id'],
   });
 
   const fastify = app.getHttpAdapter().getInstance();

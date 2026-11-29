@@ -9,13 +9,16 @@ function createCorrelationId(): string {
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const correlationId = createCorrelationId();
+  const headers: Record<string, string> = {
+    'x-correlation-id': correlationId,
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  if (init?.body != null) {
+    headers['Content-Type'] = 'application/json';
+  }
   const response = await fetch(`${clientEnv.NEXT_PUBLIC_API_URL}${path}`, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-correlation-id': correlationId,
-      ...(init?.headers ?? {}),
-    },
+    headers,
   });
 
   if (!response.ok) {
