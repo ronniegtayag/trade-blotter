@@ -27,6 +27,14 @@ Thumbs.db
 # Test / coverage
 coverage/
 
+# Vitest/tsc emit beside backend test sources
+backend/vitest.config.js
+backend/vitest.config.js.map
+backend/vitest.config.d.ts
+backend/test/**/*.js
+backend/test/**/*.js.map
+backend/test/**/*.d.ts
+
 # Prisma (local sqlite if used)
 *.db
 *.db-journal
