@@ -5,5 +5,6 @@ export default defineConfig({
     include: ['test/**/*.spec.ts'],
     exclude: ['test/integration/**'],
     environment: 'node',
+    setupFiles: ['./test/setup-env.ts'],
   },
 });

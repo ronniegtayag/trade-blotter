@@ -1,0 +1,19 @@
+# Production-style overlay: no public Postgres/Redis ports and Redis AUTH.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build
+
+services:
+  postgres:
+    ports: !reset []
+
+  redis:
+    ports: !reset []
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:-blotter_redis_secret}
+
+  backend:
+    environment:
+      REDIS_URL: redis://:${REDIS_PASSWORD:-blotter_redis_secret}@redis:6379

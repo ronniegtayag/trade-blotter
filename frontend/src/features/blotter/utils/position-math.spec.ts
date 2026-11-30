@@ -54,6 +54,16 @@ describe('computeSymbolPositions', () => {
     expect(aapl.vwapSell).toBe(0);
   });
 
+  it('handles fractional execution prices with stable VWAP math', () => {
+    const trades: Trade[] = [
+      trade({ symbol: 'AAPL', side: 'BUY', quantity: 1000, price: 227.4567 }),
+      trade({ symbol: 'AAPL', side: 'BUY', quantity: 500, price: 227.4583, tradeId: 'TRD-2' }),
+    ];
+
+    const [aapl] = computeSymbolPositions(trades);
+    expect(aapl.vwapBuy).toBeCloseTo((1000 * 227.4567 + 500 * 227.4583) / 1500, 4);
+  });
+
   it('returns zero VWAP when buy or sell quantity is zero', () => {
     const trades: Trade[] = [
       trade({ symbol: 'NVDA', side: 'BUY', quantity: 250, price: 142.8 }),

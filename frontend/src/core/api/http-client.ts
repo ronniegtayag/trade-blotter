@@ -1,4 +1,5 @@
 import { clientEnv } from '../config/env';
+import { useAuthStore } from '@/features/auth/store/use-auth-store';
 
 type ApiRequestOptions = RequestInit & {
   skipAuthRedirect?: boolean;
@@ -29,6 +30,7 @@ export async function apiRequest<T>(path: string, init?: ApiRequestOptions): Pro
   });
 
   if (response.status === 401 && !skipAuthRedirect) {
+    useAuthStore.getState().clear();
     if (typeof window !== 'undefined') {
       const next = encodeURIComponent(window.location.pathname);
       window.location.href = `/login?next=${next}`;

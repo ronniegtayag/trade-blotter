@@ -1,127 +1,226 @@
 # Broker Equity Trade Blotter
 
-A real-time **Broker Equity Trade Blotter** built with **NestJS**, **Next.js (App Router)**, **PostgreSQL (Prisma)**, **BullMQ**, **Redis Pub/Sub**, and **Server-Sent Events (SSE)**.
+A real-time **Broker Equity Trade Blotter** for **local development**: **NestJS**, **Next.js (App Router)**, **PostgreSQL (Prisma)**, **BullMQ**, **Redis Pub/Sub**, and **Server-Sent Events (SSE)**.
+
+Desk users sign in with JWT sessions (`HttpOnly` cookies), role-based access, and audit fields tied to authenticated traders—not client-supplied trader IDs.
 
 ---
 
-## Project Structure
+## Project structure
 
 ```text
 trade-blotter/
-├── docker-compose.yml        # Orchestrates PostgreSQL, Redis, Backend, and Frontend
-├── .env.example              # Environment variable template
-├── README.md                 # Startup & development instructions
-├── database/
-│   └── init.sql              # PostgreSQL initial database hook
-├── backend/                  # NestJS + Fastify + Prisma + BullMQ + SSE API
-└── frontend/                 # Next.js + Zustand + TanStack Table UI
+├── docker-compose.yml          # Dev stack: Postgres, Redis, backend, frontend
+├── docker-compose.prod.yml     # Optional reference overlay (not used for dev)
+├── .env.example
+├── docs/                       # Architecture & security/testing plans
+├── database/init.sql
+├── backend/                    # NestJS + Fastify + Prisma + BullMQ + auth
+└── frontend/                   # Next.js + Zustand + TanStack Table
 ```
 
 ---
 
-## Option 1: Start Everything with Docker Compose (Recommended)
+## Prerequisites
 
-This is the fastest way to run PostgreSQL, Redis, the NestJS backend, and the Next.js frontend together with automatic healthchecks and database seeding.
+- **Node.js 22+** and **npm**
+- **Docker Desktop** (Compose, and Testcontainers for backend integration tests)
+- **Git**
 
-### 1. Navigate to the Root Folder & Create `.env`
+---
+
+## Environment variables
+
+From the repo root:
+
 ```bash
-cd trade-blotter
 cp .env.example .env
 ```
-*(On Windows PowerShell, use `Copy-Item .env.example .env`.)*
 
-### 2. Build and Start All Containers
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Set automatically in Compose for the backend service; for local backend use `postgresql://blotter_user:blotter_pass@localhost:5432/trade_blotter?schema=public` |
+| `REDIS_URL` | `redis://localhost:6379` (local) or `redis://redis:6379` (Compose network) |
+| `JWT_SECRET` | Dev signing key (min 16 chars); change if you reset sessions |
+| `CORS_ORIGIN` | `http://localhost:3000` |
+| `NEXT_PUBLIC_API_URL` | Leave **empty** so the browser calls same-origin `/api/*` (recommended) |
+| `INTERNAL_API_URL` | Where Next.js proxies API traffic (`http://127.0.0.1:4000` locally, `http://backend:4000` in Compose) |
+
+Postgres and Redis ports are published on localhost in **dev** on purpose so you can connect with Prisma Studio, `psql`, or `redis-cli`.
+
+---
+
+## Option 1: Docker Compose (recommended)
+
 ```bash
 docker-compose up --build
 ```
-*(Add `-d` if you want to run the containers in the background: `docker-compose up --build -d`.)*
 
-### 3. Access the Running Services
-* **Frontend (Trade Blotter UI):** [http://localhost:3000](http://localhost:3000)
-* **Backend API Base URL:** [http://localhost:4000/api/trades](http://localhost:4000/api/trades)
-* **Backend Health Check:** [http://localhost:4000/health](http://localhost:4000/health)
-* **Live SSE Stream:** [http://localhost:4000/api/trades/stream](http://localhost:4000/api/trades/stream)
+Add `-d` to run in the background.
 
-### 4. Stop the Application
+**First run (schema):** if the backend fails on missing tables, apply the schema once:
+
+```bash
+docker-compose exec backend npx prisma migrate deploy
+# or: docker-compose exec backend npx prisma db push
+```
+
+### URLs
+
+| Service | URL |
+| --- | --- |
+| UI (sign-in) | [http://localhost:3000/login](http://localhost:3000/login) |
+| Blotter (after login) | [http://localhost:3000](http://localhost:3000) |
+| Backend health (public) | [http://localhost:4000/health](http://localhost:4000/health) |
+| Trade API | `http://localhost:4000/api/trades` (requires session cookie) |
+| SSE (requires session) | `http://localhost:4000/api/trades/stream` |
+
+The Next.js app rewrites `/api/*` to the backend so session cookies stay on **port 3000**.
+
+### Stop / reset data
+
 ```bash
 docker-compose down
+docker-compose down -v   # drops volumes; fresh trade + desk user seed on next boot
 ```
-*(To also reset database volumes and trigger a fresh 250-trade seed on next boot, run `docker-compose down -v`.)*
+
+On first boot with an empty database, the backend seeds **250 trades** and **desk users** (see [Desk authentication](#desk-authentication-development)).
 
 ---
 
-## Option 2: Run Backend and Frontend Locally (Without Docker for App Code)
+## Option 2: Local app code + Docker for databases
 
-If you want faster hot-reloading while developing, you can run PostgreSQL and Redis in Docker and start the NestJS backend and Next.js frontend directly on your machine.
+### 1. Start Postgres and Redis
 
-### Step 1: Start PostgreSQL and Redis
-From the `trade-blotter/` root folder:
 ```bash
 docker-compose up -d postgres redis
 ```
 
-### Step 2: Start the NestJS Backend (`backend/`)
-Open a terminal and run:
+### 2. Backend
+
 ```bash
 cd backend
 npm install
-
-# Generate Prisma client and push schema to PostgreSQL
 npx prisma generate
-npx prisma migrate deploy
-# or for local dev without migration history: npx prisma db push
+npx prisma migrate deploy   # or: npx prisma db push
 
-# Set required environment variables (or load from root .env)
 export PORT=4000
 export DATABASE_URL="postgresql://blotter_user:blotter_pass@localhost:5432/trade_blotter?schema=public"
 export REDIS_URL="redis://localhost:6379"
 export CORS_ORIGIN="http://localhost:3000"
 export JWT_SECRET="dev-only-change-me-32chars!!"
 
-# Start NestJS in watch mode
 npm run start:dev
 ```
-*(On Windows PowerShell, set env vars using `$env:DATABASE_URL="..."` before `npm run start:dev`.)*
 
-On startup, the backend automatically seeds **250 realistic equity trades** (`TRD-100001` to `TRD-100250`) if the `trades` table is empty.
+### 3. Frontend
 
-### Step 3: Start the Next.js Frontend (`frontend/`)
-Open a second terminal and run:
 ```bash
 cd frontend
 npm install
 
-export NEXT_PUBLIC_API_URL="http://localhost:4000"
+# Proxy /api/* to the backend (recommended — same-origin cookies)
+export INTERNAL_API_URL="http://127.0.0.1:4000"
+# Leave NEXT_PUBLIC_API_URL unset or empty
 
-# Start Next.js development server
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser. The UI proxies API calls through `/api/*` so JWT session cookies are issued on the same origin as the Next.js app.
 
-### Desk authentication (development seeds)
-
-After the first backend boot with an empty `desk_users` table, these accounts are created (password **`DeskPass123!`** for all):
-
-| Email | Role | Trader code |
-| --- | --- | --- |
-| `trader@desk.local` | TRADER | `JSMITH` |
-| `risk@desk.local` | RISK_COMPLIANCE (read-only) | `RCOMPLIANCE` |
-| `admin@desk.local` | ADMIN | `ADMIN` |
+Open [http://localhost:3000/login](http://localhost:3000/login).
 
 ---
 
-## Running Tests
+## Desk authentication (development)
 
-### Backend Tests (Vitest + Supertest)
+Seeded on first backend start when `desk_users` is empty. Password for all accounts: **`DeskPass123!`**
+
+| Email | Role | Trader code | Notes |
+| --- | --- | --- | --- |
+| `trader@desk.local` | TRADER | `JSMITH` | Books/amends/cancels in `EQUITIES_US`, `TECH_GROWTH` |
+| `risk@desk.local` | RISK_COMPLIANCE | `RCOMPLIANCE` | Read-only UI |
+| `admin@desk.local` | ADMIN | `ADMIN` | Full write access |
+
+Unauthenticated API calls receive **401**; risk users receive **403** on trade mutations.
+
+---
+
+## Security & testing (dev)
+
+Implemented for local desk use (not a production deployment guide):
+
+- JWT in `HttpOnly` cookies, Argon2id passwords, RBAC + book scoping
+- `performedBy` on async audit logs
+- Helmet, CORS, rate limiting on the API
+- Authenticated SSE with per-user connection cap
+
+---
+
+## Running tests
+
+### Backend
+
 ```bash
 cd backend
-npm test
-npm run test:integration   # requires Docker (Testcontainers)
+npm test                      # unit tests
+npm run test:integration      # Postgres + Redis via Testcontainers (Docker required)
 ```
 
-### Frontend Tests (Vitest)
+### Frontend
+
 ```bash
 cd frontend
-npm test
-npm run test:e2e   # Playwright; start backend + DB first (or full docker-compose)
+npm test                      # Vitest (unit + component tests)
+npm run test:e2e              # Playwright — full stack must be running (e.g. docker-compose up)
 ```
+
+CI (GitHub Actions) runs backend/frontend build, TypeScript check, unit tests, backend integration tests, and `docker compose build`.
+
+---
+
+## Documentation
+
+| Document | Description |
+| --- | --- |
+| [Backend architecture](docs/backend_technology_stack_architecture.md) | NestJS modules, Prisma, BullMQ audit queue, Redis pub/sub, SSE |
+| [Frontend architecture](docs/frontend_technology_stack_architecture.md) | Next.js App Router, Zustand store, TanStack Table, SSE client |
+| [Product requirements & backlog](docs/product_requirements_and_backlog.md) | Desk features, trade lifecycle, known gaps |
+| [Security & testing plan](docs/security_testing_implementation_plan.md) | Auth/RBAC roadmap, test pyramid, dev implementation status |
+
+### Architecture (dev)
+
+```mermaid
+flowchart LR
+  Browser["Browser :3000"]
+  Next["Next.js proxy /api"]
+  API["NestJS API :4000"]
+  PG[(PostgreSQL)]
+  Redis[(Redis)]
+  Bull["BullMQ worker"]
+  Browser -->|HTTP + SSE cookies| Next
+  Next --> API
+  API --> PG
+  API --> Redis
+  API -->|enqueue audit| Bull
+  Bull --> PG
+  Redis -->|pub/sub blotter:events| API
+  API -->|SSE trade-update| Browser
+```
+
+Auth endpoints (`/api/auth/*`) and trade mutations run through the same proxy; the JWT session cookie is scoped to the UI origin.
+
+---
+
+## Troubleshooting
+
+| Symptom | What to try |
+| --- | --- |
+| Redirect loop or 401 on the blotter | Sign in at `/login`; ensure `NEXT_PUBLIC_API_URL` is empty when using the Next proxy |
+| `desk_users` / `performed_by` missing | `npx prisma migrate deploy` or `db push` in `backend/` |
+| Integration tests fail | Docker running; retry `npm run test:integration` |
+| E2E fails | Start Compose or local backend + frontend; then `cd frontend && npm run test:e2e` |
+
+---
+
+## Scope
+
+This repository targets **development and learning** on a trading desk blotter. Production hardening (internal-only DB ports, Redis AUTH, secret managers) is documented in the security plan as **future reference** only (`docker-compose.prod.yml` is optional and not part of the default dev workflow).

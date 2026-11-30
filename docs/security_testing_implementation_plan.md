@@ -2,6 +2,8 @@
 
 This document outlines a structured, production-aligned roadmap for hardening security and implementing automated testing across the **Equity Execution Blotter** (`NestJS` + `Next.js` + `PostgreSQL` + `Redis`).
 
+**Project scope (current):** **Development / local desk only.** Part 1 Phase 4 infrastructure items aimed at production deployment (internal-only DB ports, Redis AUTH in compose, secret managers) are **reference / future** — not required to consider the dev plan complete. The default `docker-compose.yml` exposing Postgres and Redis on localhost is intentional for local debugging.
+
 ---
 
 ## Part 1: Security Implementation Plan
@@ -59,10 +61,11 @@ Because browser `EventSource` does not natively support custom `Authorization` h
    * Restrict CORS (`origin: env.CORS_ORIGIN`, `credentials: true`) instead of open wildcard origins.
 2. **Rate Limiting (`@nestjs/throttler`):**
    * Apply global rate limits (e.g., `100 req/min` per IP/user) and stricter write limits (`30 req/min` on `POST`/`PATCH` trade mutations).
-3. **Infrastructure & Secret Hygiene (`docker-compose.yml`):**
+3. **Infrastructure & Secret Hygiene (`docker-compose.yml`):** *(production deployment only — **out of scope for dev-only**)*
    * Remove host port mappings (`5432:5432`, `6379:6379`) from `postgres` and `redis` in production Compose files so databases are reachable only over the internal Docker bridge network.
    * Enable Redis authentication (`requirepass`) and update `REDIS_URL`.
    * Maintain non-root `USER node` execution across all Dockerfiles and inject runtime secrets via secret managers (e.g., AWS Secrets Manager, Vault, GitHub Secrets) rather than committed `.env` files.
+   * *Dev note:* Dockerfiles already run as `USER node`; dev secrets stay in local `.env` / `.env.example`.
 
 ---
 
@@ -119,3 +122,19 @@ Spin up ephemeral PostgreSQL and Redis containers to validate infrastructure wir
 2. **Step 2 — Auth & RBAC:** Implement `AuthModule` (JWT cookies + Argon2id) and `RolesGuard` with `performedBy` audit tracking.
 3. **Step 3 — Edge & Infra Hardening:** Configure `@fastify/helmet`, strict CORS, `@nestjs/throttler`, and internal-only Docker network ports for Postgres and Redis.
 4. **Step 4 — Automated CI Pipeline:** Configure GitHub Actions to run `lint` $\rightarrow$ `typecheck` $\rightarrow$ `unit tests` $\rightarrow$ `integration tests` $\rightarrow$ `docker build` on every pull request.
+
+---
+
+## Implementation status (as of plan execution)
+
+| Area | Status |
+| :--- | :--- |
+| Phase 1–2 Auth & RBAC | **Done** |
+| Phase 3 SSE auth + connection cap | **Done** |
+| Phase 3 SSE role-based payload filter | **Deferred** (no restricted payload requirements yet) |
+| Phase 4 Helmet / CORS / throttler | **Done** (application) |
+| Phase 4 Prod compose (internal DB/Redis, Redis AUTH) | **N/A — dev-only** (`docker-compose.prod.yml` optional reference only) |
+| Layer 1–2 unit tests | **Done** (incl. `TradesService`, `RolesGuard`, RTL components) |
+| Layer 3 integration (lifecycle, cancel race, SSE latency) | **Done** |
+| Layer 4 Playwright desk scenarios | **Done** |
+| CI typecheck + unit + integration + docker build | **Done** (dedicated ESLint job optional later) |

@@ -86,7 +86,9 @@ export class TradesController {
       clearInterval(heartbeat);
       subscriber.off('message', onMessage);
       void this.redis.publisher.decr(connectionKey);
-      void subscriber.unsubscribe(BLOTTER_PUBSUB_CHANNEL).finally(() => subscriber.quit());
+      void subscriber
+        .unsubscribe(BLOTTER_PUBSUB_CHANNEL)
+        .finally(() => subscriber.quit().catch(() => undefined));
     });
   }
 
