@@ -5,7 +5,7 @@ const SESSION_COOKIE = 'blotter_session';
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname.startsWith('/login')) {
+  if (pathname.startsWith('/login') || pathname.startsWith('/api')) {
     return NextResponse.next();
   }
 

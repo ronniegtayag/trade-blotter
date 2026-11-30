@@ -185,6 +185,7 @@ CI (GitHub Actions) runs backend/frontend build, TypeScript check, unit tests, b
 | [Frontend architecture](docs/frontend_technology_stack_architecture.md) | Next.js App Router, Zustand store, TanStack Table, SSE client |
 | [Product requirements & backlog](docs/product_requirements_and_backlog.md) | Desk features, trade lifecycle, known gaps |
 | [Security & testing plan](docs/security_testing_implementation_plan.md) | Auth/RBAC roadmap, test pyramid, dev implementation status |
+| [Dev handoff](docs/dev_handoff.md) | Short state for new AI chats (`@docs/dev_handoff.md`) |
 
 ### Architecture (dev)
 
