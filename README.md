@@ -173,7 +173,7 @@ npm test                      # Vitest (unit + component tests)
 npm run test:e2e              # Playwright — full stack must be running (e.g. docker-compose up)
 ```
 
-CI (GitHub Actions) runs backend/frontend build, TypeScript check, unit tests, backend integration tests, and `docker compose build`.
+**GitHub Actions CI is manual only** for this take-home repo (no runs on push/PR — avoids notification email). Run locally with the commands above, or trigger **Actions → CI (manual) → Run workflow** when you want a cloud check.
 
 ---
 

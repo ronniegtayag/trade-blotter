@@ -1,9 +1,9 @@
-name: CI
+# Take-home / local-dev only: CI does not run on push/PR (avoids GitHub email noise).
+# To run in Actions tab: "Run workflow". To re-enable on every push, restore the `on.push` block.
+name: CI (manual)
 
 on:
-  push:
-    branches: [main, master]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   backend:

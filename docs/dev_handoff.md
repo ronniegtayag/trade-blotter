@@ -17,7 +17,7 @@
 ## What’s done
 
 - Desk auth (login/logout/me), RBAC (`TRADER`, `RISK_COMPLIANCE`, `ADMIN`), book scoping, audit `performedBy`
-- Test layers: unit, Testcontainers integration, Playwright E2E; GitHub Actions CI
+- Test layers: unit, Testcontainers integration, Playwright E2E; GH Actions **manual** only (no auto CI on push)
 - Browser-verified: trader flow + risk read-only UI (no Book Trade)
 
 ## Run locally (known-good as of Nov 2025)
@@ -40,7 +40,6 @@ cd frontend && INTERNAL_API_URL=http://127.0.0.1:4000 npm run dev
 
 ## Open / follow-ups
 
-- [ ] Commit & push middleware `/api` bypass if not yet on `origin/main`
 - [ ] Optional: fix frontend Docker `npm ci` for all-in-Compose UI
 - [ ] Prod overlay: `docker-compose.prod.yml` is reference-only for dev work
 

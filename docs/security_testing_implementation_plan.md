@@ -137,4 +137,4 @@ Spin up ephemeral PostgreSQL and Redis containers to validate infrastructure wir
 | Layer 1–2 unit tests | **Done** (incl. `TradesService`, `RolesGuard`, RTL components) |
 | Layer 3 integration (lifecycle, cancel race, SSE latency) | **Done** |
 | Layer 4 Playwright desk scenarios | **Done** |
-| CI typecheck + unit + integration + docker build | **Done** (dedicated ESLint job optional later) |
+| CI typecheck + unit + integration + docker build | **Optional / manual** — workflow exists (`workflow_dispatch` only; no push/PR for take-home dev) |
